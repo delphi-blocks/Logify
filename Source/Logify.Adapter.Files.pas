@@ -25,6 +25,13 @@ uses
 {$SCOPEDENUMS ON}
 
 type
+  {$IF CompilerVersion <= 35}
+  TInterlockedHelper = class helper for TInterlocked
+    class function Exchange(var Target: Boolean; Value: Boolean): Boolean; overload; static; inline;
+    class function CompareExchange(var Target: Boolean; Value: Boolean; Comparand: Boolean): Boolean; overload; static; inline;
+  end;
+  {$IFEND}
+
   /// <summary>
   ///   Configuration for the TLogFile logger
   /// </summary>
@@ -309,6 +316,20 @@ implementation
 
 uses
   System.IOUtils;
+
+{$IF CompilerVersion <= 35}
+class function TInterlockedHelper.Exchange(var Target: Boolean;
+  Value: Boolean): Boolean;
+begin
+  Result := Boolean(AtomicExchange(Byte((@Target)^), Byte(Value)));
+end;
+
+class function TInterlockedHelper.CompareExchange(var Target: Boolean;
+  Value: Boolean; Comparand: Boolean): Boolean;
+begin
+  Result := Boolean(AtomicCmpExchange(Byte((@Target)^), Byte(Value), Byte(Comparand)));
+end;
+{$IFEND}
 
 resourcestring
   /// <summary>
@@ -1154,3 +1175,4 @@ begin
 end;
 
 end.
+
